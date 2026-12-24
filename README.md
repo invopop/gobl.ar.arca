@@ -54,6 +54,8 @@ import (
 | `ar-arca-tax-type` | Tax type for charges reported as other taxes. |
 | `ar-arca-tourism-type` | Issuer-receiver relationship for tourism (type T) invoices. |
 | `ar-arca-tourism-item` | Tourism item code for type T lines and discounts. |
+| `ar-arca-fce-transfer` | Transfer system (`SCA` or `ADC`) for FCE MiPyME invoices, set on the payment instructions. |
+| `ar-arca-fce-annulment` | Whether an FCE MiPyME note annuls a document the buyer rejected (`S` or `N`). |
 
 ## Development
 

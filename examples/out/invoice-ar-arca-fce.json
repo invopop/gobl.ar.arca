@@ -1,0 +1,144 @@
+{
+	"$schema": "https://gobl.org/draft-0/envelope",
+	"head": {
+		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
+		"dig": {
+			"alg": "sha256",
+			"val": "aca936f52426bf786f006dc2e2d95fe9df8abc8f56c2cf9305739608c9224edf"
+		}
+	},
+	"doc": {
+		"$schema": "https://gobl.org/draft-0/bill/invoice",
+		"$regime": "AR",
+		"$addons": [
+			"ar-arca-v4"
+		],
+		"uuid": "0193f2a1-7c4e-7d2a-9b1f-3e5a6c7d8e90",
+		"type": "standard",
+		"series": "1",
+		"code": "00000124",
+		"issue_date": "2026-12-28",
+		"currency": "ARS",
+		"tax": {
+			"ext": {
+				"ar-arca-concept": "2",
+				"ar-arca-doc-type": "201"
+			}
+		},
+		"supplier": {
+			"name": "Hotel Ejemplo S.R.L.",
+			"tax_id": {
+				"country": "AR",
+				"code": "30712345671"
+			},
+			"addresses": [
+				{
+					"street": "Av. Corrientes 1234",
+					"locality": "Buenos Aires",
+					"region": "Ciudad Autónoma de Buenos Aires",
+					"code": "C1043",
+					"country": "AR"
+				}
+			]
+		},
+		"customer": {
+			"name": "Gran Empresa S.A.",
+			"tax_id": {
+				"country": "AR",
+				"code": "30987654321"
+			},
+			"addresses": [
+				{
+					"street": "Av. Santa Fe 2500",
+					"locality": "Buenos Aires",
+					"region": "Ciudad Autónoma de Buenos Aires",
+					"code": "C1123",
+					"country": "AR"
+				}
+			],
+			"ext": {
+				"ar-arca-vat-status": "1"
+			}
+		},
+		"lines": [
+			{
+				"i": 1,
+				"quantity": "50",
+				"item": {
+					"key": "services",
+					"name": "Alojamiento corporativo",
+					"price": "100000.00"
+				},
+				"sum": "5000000.00",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"rate": "general",
+						"percent": "21.0%",
+						"ext": {
+							"ar-arca-vat-rate": "5"
+						}
+					}
+				],
+				"total": "5000000.00"
+			}
+		],
+		"ordering": {
+			"period": {
+				"start": "2026-12-20",
+				"end": "2026-12-27"
+			}
+		},
+		"payment": {
+			"terms": {
+				"due_dates": [
+					{
+						"date": "2027-01-27",
+						"amount": "6050000.00",
+						"percent": "100%"
+					}
+				]
+			},
+			"instructions": {
+				"key": "credit-transfer",
+				"credit_transfer": [
+					{
+						"number": "0170099220000067797370",
+						"name": "Banco Ejemplo"
+					}
+				],
+				"ext": {
+					"ar-arca-fce-transfer": "SCA"
+				}
+			}
+		},
+		"totals": {
+			"sum": "5000000.00",
+			"total": "5000000.00",
+			"taxes": {
+				"categories": [
+					{
+						"code": "VAT",
+						"rates": [
+							{
+								"key": "standard",
+								"ext": {
+									"ar-arca-vat-rate": "5"
+								},
+								"base": "5000000.00",
+								"percent": "21.0%",
+								"amount": "1050000.00"
+							}
+						],
+						"amount": "1050000.00"
+					}
+				],
+				"sum": "1050000.00"
+			},
+			"tax": "1050000.00",
+			"total_with_tax": "6050000.00",
+			"payable": "6050000.00"
+		}
+	}
+}

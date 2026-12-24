@@ -1,0 +1,144 @@
+{
+	"$schema": "https://gobl.org/draft-0/envelope",
+	"head": {
+		"uuid": "8a51fd30-2a27-11ee-be56-0242ac120002",
+		"dig": {
+			"alg": "sha256",
+			"val": "4e74716e928e145e2c54337858ab872f172ad69c4e8ea79b72336440af59626f"
+		}
+	},
+	"doc": {
+		"$schema": "https://gobl.org/draft-0/bill/invoice",
+		"$regime": "AR",
+		"$addons": [
+			"ar-arca-v4"
+		],
+		"uuid": "0193f2a1-7c4e-7d2a-9b1f-3e5a6c7d8e91",
+		"type": "credit-note",
+		"series": "1",
+		"code": "00000010",
+		"issue_date": "2026-12-29",
+		"currency": "ARS",
+		"preceding": [
+			{
+				"type": "standard",
+				"issue_date": "2026-12-28",
+				"series": "1",
+				"code": "00000124",
+				"ext": {
+					"ar-arca-doc-type": "201"
+				}
+			}
+		],
+		"tax": {
+			"ext": {
+				"ar-arca-concept": "2",
+				"ar-arca-doc-type": "203",
+				"ar-arca-fce-annulment": "N"
+			}
+		},
+		"supplier": {
+			"name": "Hotel Ejemplo S.R.L.",
+			"tax_id": {
+				"country": "AR",
+				"code": "30712345671"
+			},
+			"addresses": [
+				{
+					"street": "Av. Corrientes 1234",
+					"locality": "Buenos Aires",
+					"region": "Ciudad Autónoma de Buenos Aires",
+					"code": "C1043",
+					"country": "AR"
+				}
+			]
+		},
+		"customer": {
+			"name": "Gran Empresa S.A.",
+			"tax_id": {
+				"country": "AR",
+				"code": "30987654321"
+			},
+			"addresses": [
+				{
+					"street": "Av. Santa Fe 2500",
+					"locality": "Buenos Aires",
+					"region": "Ciudad Autónoma de Buenos Aires",
+					"code": "C1123",
+					"country": "AR"
+				}
+			],
+			"ext": {
+				"ar-arca-vat-status": "1"
+			}
+		},
+		"lines": [
+			{
+				"i": 1,
+				"quantity": "5",
+				"item": {
+					"key": "services",
+					"name": "Alojamiento corporativo",
+					"price": "100000.00"
+				},
+				"sum": "500000.00",
+				"taxes": [
+					{
+						"cat": "VAT",
+						"key": "standard",
+						"rate": "general",
+						"percent": "21.0%",
+						"ext": {
+							"ar-arca-vat-rate": "5"
+						}
+					}
+				],
+				"total": "500000.00"
+			}
+		],
+		"ordering": {
+			"period": {
+				"start": "2026-12-20",
+				"end": "2026-12-27"
+			}
+		},
+		"payment": {
+			"terms": {
+				"due_dates": [
+					{
+						"date": "2027-01-27",
+						"amount": "605000.00",
+						"percent": "100%"
+					}
+				]
+			}
+		},
+		"totals": {
+			"sum": "500000.00",
+			"total": "500000.00",
+			"taxes": {
+				"categories": [
+					{
+						"code": "VAT",
+						"rates": [
+							{
+								"key": "standard",
+								"ext": {
+									"ar-arca-vat-rate": "5"
+								},
+								"base": "500000.00",
+								"percent": "21.0%",
+								"amount": "105000.00"
+							}
+						],
+						"amount": "105000.00"
+					}
+				],
+				"sum": "105000.00"
+			},
+			"tax": "105000.00",
+			"total_with_tax": "605000.00",
+			"payable": "605000.00"
+		}
+	}
+}
