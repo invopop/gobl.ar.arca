@@ -1149,6 +1149,7 @@ func TestInvoiceTypeDocTypeValidation(t *testing.T) {
 		inv := testInvoiceWithGoods(t)
 		inv.Type = bill.InvoiceTypeCreditNote
 		inv.Tax.Ext = inv.Tax.Ext.Set(arca.ExtKeyDocType, "203") // MiPyMEs Electronic Credit Note (FCE A)
+		inv.Tax.Ext = inv.Tax.Ext.Set(arca.ExtKeyFCEAnnulment, "N")
 		inv.Preceding = testPreceding()
 		require.NoError(t, inv.Calculate())
 		require.NoError(t, rules.Validate(inv))
@@ -1158,6 +1159,7 @@ func TestInvoiceTypeDocTypeValidation(t *testing.T) {
 		inv := testInvoiceWithGoods(t)
 		inv.Type = bill.InvoiceTypeDebitNote
 		inv.Tax.Ext = inv.Tax.Ext.Set(arca.ExtKeyDocType, "202") // MiPyMEs Electronic Debit Note (FCE A)
+		inv.Tax.Ext = inv.Tax.Ext.Set(arca.ExtKeyFCEAnnulment, "N")
 		inv.Preceding = testPreceding()
 		require.NoError(t, inv.Calculate())
 		require.NoError(t, rules.Validate(inv))
@@ -1316,6 +1318,7 @@ func TestCorrectionDefinitions(t *testing.T) {
 		def := ad.Corrections.Def(bill.ShortSchemaInvoice)
 		require.NotNil(t, def)
 		assert.True(t, def.HasExtension(arca.ExtKeyDocType))
+		assert.True(t, def.HasExtension(arca.ExtKeyFCEAnnulment))
 		assert.NotNil(t, def.Normalizer)
 	})
 }
@@ -1432,6 +1435,22 @@ func TestCorrectionNormalize(t *testing.T) {
 		assert.Equal(t, cbc.Code("1"), inv.Preceding[0].Ext.Get(arca.ExtKeyDocType))
 	})
 
+	t.Run("FCE credit note A with annulment", func(t *testing.T) {
+		inv := testInvoiceFCE(t)
+		require.NoError(t, inv.Calculate())
+
+		err := inv.Correct(
+			bill.Credit,
+			bill.WithExtension(arca.ExtKeyDocType, "203"), // FCE Credit Note A
+			bill.WithExtension(arca.ExtKeyFCEAnnulment, "S"),
+		)
+		require.NoError(t, err)
+
+		assert.Equal(t, cbc.Code("203"), inv.Tax.Ext.Get(arca.ExtKeyDocType))
+		assert.Equal(t, cbc.Code("S"), inv.Tax.Ext.Get(arca.ExtKeyFCEAnnulment))
+		assert.Equal(t, cbc.Code("201"), inv.Preceding[0].Ext.Get(arca.ExtKeyDocType))
+		assert.False(t, inv.Preceding[0].Ext.Has(arca.ExtKeyFCEAnnulment))
+	})
 }
 
 func TestTypeCInvoiceLineTaxesValidation(t *testing.T) {
@@ -1501,6 +1520,7 @@ func TestTypeCInvoiceLineTaxesValidation(t *testing.T) {
 	t.Run("FCE type C invoice without taxes on lines passes", func(t *testing.T) {
 		inv := testInvoiceTypeC(t)
 		inv.Tax.Ext = inv.Tax.Ext.Set(arca.ExtKeyDocType, "211") // FCE Invoice C
+		inv.Payment.Instructions = testInvoiceFCE(t).Payment.Instructions
 		require.NoError(t, inv.Calculate())
 		require.NoError(t, rules.Validate(inv))
 	})
@@ -1896,6 +1916,119 @@ func TestTourismVATRefund(t *testing.T) {
 	})
 }
 
+func TestFCEGoodsDueDates(t *testing.T) {
+	t.Run("FCE goods invoice and its credit note with due date pass", func(t *testing.T) {
+		inv := testInvoiceFCE(t)
+		inv.Lines[0].Item.Key = org.ItemKeyGoods
+		require.NoError(t, inv.Calculate())
+		assert.Equal(t, cbc.Code("1"), inv.Tax.Ext.Get(arca.ExtKeyConcept))
+		require.NoError(t, rules.Validate(inv))
+
+		err := inv.Correct(
+			bill.Credit,
+			bill.WithExtension(arca.ExtKeyDocType, "203"), // FCE Credit Note A
+			bill.WithExtension(arca.ExtKeyFCEAnnulment, "N"),
+		)
+		require.NoError(t, err)
+		require.NoError(t, rules.Validate(inv))
+	})
+}
+
+func TestFCEExtensionsValidation(t *testing.T) {
+	t.Run("FCE invoice without transfer fails", func(t *testing.T) {
+		inv := testInvoiceFCE(t)
+		inv.Payment.Instructions.Ext = tax.Extensions{}
+		assertValidationError(t, inv, "FCE invoice requires 'ar-arca-fce-transfer' extension")
+	})
+
+	t.Run("FCE invoice without payment instructions fails", func(t *testing.T) {
+		inv := testInvoiceFCE(t)
+		inv.Payment.Instructions = nil
+		assertValidationError(t, inv, "payment instructions are required for FCE invoices")
+	})
+
+	t.Run("FCE goods invoice without payment fails", func(t *testing.T) {
+		inv := testInvoiceFCE(t)
+		inv.Lines[0].Item.Key = org.ItemKeyGoods
+		inv.Payment = nil
+		assertValidationError(t, inv, "payment is required for FCE invoices")
+	})
+
+	t.Run("FCE invoice without credit transfer fails", func(t *testing.T) {
+		inv := testInvoiceFCE(t)
+		inv.Payment.Instructions.CreditTransfer = nil
+		assertValidationError(t, inv, "credit transfer is required for FCE invoices")
+	})
+
+	t.Run("FCE invoice without a valid CBU fails", func(t *testing.T) {
+		for _, cbu := range []cbc.Code{"", "123", "01700992200000677973701"} {
+			inv := testInvoiceFCE(t)
+			inv.Payment.Instructions.CreditTransfer[0].Number = cbu
+			assertValidationError(t, inv, "a credit transfer number (CBU) of 22 digits is required for FCE invoices")
+		}
+	})
+
+	t.Run("FCE goods invoice without payment terms fails", func(t *testing.T) {
+		inv := testInvoiceFCE(t)
+		inv.Lines[0].Item.Key = org.ItemKeyGoods
+		inv.Payment.Terms = nil
+		assertValidationError(t, inv, "payment terms are required for FCE invoices")
+	})
+
+	t.Run("FCE goods invoice without due dates fails", func(t *testing.T) {
+		inv := testInvoiceFCE(t)
+		inv.Lines[0].Item.Key = org.ItemKeyGoods
+		inv.Payment.Terms.DueDates = nil
+		assertValidationError(t, inv, "payment due dates are required for FCE invoices")
+	})
+
+	t.Run("FCE credit note without payment passes", func(t *testing.T) {
+		for _, key := range []cbc.Key{org.ItemKeyGoods, org.ItemKeyServices} {
+			inv := testCreditNoteFCE(t)
+			inv.Lines[0].Item.Key = key
+			inv.Payment = nil
+			require.NoError(t, inv.Calculate())
+			require.NoError(t, rules.Validate(inv))
+		}
+	})
+
+	t.Run("FCE credit note without annulment fails", func(t *testing.T) {
+		inv := testCreditNoteFCE(t)
+		inv.Tax.Ext = inv.Tax.Ext.Delete(arca.ExtKeyFCEAnnulment)
+		assertValidationError(t, inv, "FCE credit/debit note requires 'ar-arca-fce-annulment' extension")
+	})
+
+	t.Run("valid transfer values pass", func(t *testing.T) {
+		for _, code := range []cbc.Code{"SCA", "ADC"} {
+			inv := testInvoiceFCE(t)
+			inv.Payment.Instructions.Ext = tax.ExtensionsOf(cbc.CodeMap{arca.ExtKeyFCETransfer: code})
+			require.NoError(t, inv.Calculate())
+			require.NoError(t, rules.Validate(inv))
+		}
+	})
+
+	t.Run("invalid transfer value fails", func(t *testing.T) {
+		inv := testInvoiceFCE(t)
+		inv.Payment.Instructions.Ext = tax.ExtensionsOf(cbc.CodeMap{arca.ExtKeyFCETransfer: "XXX"})
+		assertValidationError(t, inv, "'ar-arca-fce-transfer' extension must be a valid code")
+	})
+
+	t.Run("valid annulment values pass", func(t *testing.T) {
+		for _, code := range []cbc.Code{"S", "N"} {
+			inv := testCreditNoteFCE(t)
+			inv.Tax.Ext = inv.Tax.Ext.Set(arca.ExtKeyFCEAnnulment, code)
+			require.NoError(t, inv.Calculate())
+			require.NoError(t, rules.Validate(inv))
+		}
+	})
+
+	t.Run("invalid annulment value fails", func(t *testing.T) {
+		inv := testCreditNoteFCE(t)
+		inv.Tax.Ext = inv.Tax.Ext.Set(arca.ExtKeyFCEAnnulment, "X")
+		assertValidationError(t, inv, "'ar-arca-fce-annulment' extension must be a valid code")
+	})
+}
+
 // Helper functions
 
 func assertValidationError(t *testing.T, inv *bill.Invoice, expected string) {
@@ -2095,6 +2228,27 @@ func testInvoiceTourism(t *testing.T) *bill.Invoice {
 			},
 		},
 	}
+}
+
+func testInvoiceFCE(t *testing.T) *bill.Invoice {
+	t.Helper()
+	inv := testInvoiceWithServices(t)
+	inv.Tax.Ext = inv.Tax.Ext.Set(arca.ExtKeyDocType, "201")
+	inv.Payment.Instructions = &pay.Instructions{
+		Key:            pay.MeansKeyCreditTransfer,
+		CreditTransfer: []*pay.CreditTransfer{{Number: "0170099220000067797370"}},
+		Ext:            tax.ExtensionsOf(cbc.CodeMap{arca.ExtKeyFCETransfer: "SCA"}),
+	}
+	return inv
+}
+
+func testCreditNoteFCE(t *testing.T) *bill.Invoice {
+	t.Helper()
+	inv := testInvoiceWithServices(t)
+	inv.Type = bill.InvoiceTypeCreditNote
+	inv.Tax.Ext = inv.Tax.Ext.Set(arca.ExtKeyDocType, "203").Set(arca.ExtKeyFCEAnnulment, "N")
+	inv.Preceding = testPreceding()
+	return inv
 }
 
 func testPreceding() []*org.DocumentRef {

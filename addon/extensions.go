@@ -16,6 +16,8 @@ const (
 	ExtKeyVATStatus    cbc.Key = "ar-arca-vat-status"
 	ExtKeyTourismType  cbc.Key = "ar-arca-tourism-type"
 	ExtKeyTourismItem  cbc.Key = "ar-arca-tourism-item"
+	ExtKeyFCETransfer  cbc.Key = "ar-arca-fce-transfer"
+	ExtKeyFCEAnnulment cbc.Key = "ar-arca-fce-annulment"
 )
 
 // DocTypesA are document codes (Invoice A, Debit Note A, Credit Note A, and variants)
@@ -112,6 +114,19 @@ var DocTypesDebitNote = []cbc.Code{
 	"202", // MiPyMEs Electronic Debit Note (FCE) A
 	"207", // MiPyMEs Electronic Debit Note (FCE) B
 	"212", // MiPyMEs Electronic Debit Note (FCE) C
+}
+
+// DocTypesFCE are document codes for all MiPyMEs Electronic Credit Invoices (FCE) and their notes
+var DocTypesFCE = []cbc.Code{
+	"201", // MiPyMEs Electronic Credit Invoice (FCE) A
+	"202", // MiPyMEs Electronic Debit Note (FCE) A
+	"203", // MiPyMEs Electronic Credit Note (FCE) A
+	"206", // MiPyMEs Electronic Credit Invoice (FCE) B
+	"207", // MiPyMEs Electronic Debit Note (FCE) B
+	"208", // MiPyMEs Electronic Credit Note (FCE) B
+	"211", // MiPyMEs Electronic Credit Invoice (FCE) C
+	"212", // MiPyMEs Electronic Debit Note (FCE) C
+	"213", // MiPyMEs Electronic Credit Note (FCE) C
 }
 
 var extensions = []*cbc.Definition{
@@ -1219,6 +1234,71 @@ var extensions = []*cbc.Definition{
 				Name: i18n.String{
 					i18n.EN: "Surplus",
 					i18n.ES: "Excedente",
+				},
+			},
+		},
+	},
+	{
+		Key: ExtKeyFCETransfer,
+		Name: i18n.String{
+			i18n.EN: "Argentina ARCA FCE Transfer",
+			i18n.ES: "Transferencia FCE Argentina ARCA",
+		},
+		Desc: i18n.String{
+			i18n.EN: here.Doc(`
+			System that an accepted MiPyMEs Electronic Credit Invoice (FCE) is transferred to so that
+			it can be negotiated. Not related to the bank transfer used to pay the invoice. Used on
+			~payment.instructions.ext~ of FCE invoices (doc types 201/206/211), where ARCA requires it.
+
+			Corresponds to the ~Opcionales~ ID ~27~ in the WSFE web service.
+		`),
+		},
+		Values: []*cbc.Definition{
+			{
+				Code: "SCA",
+				Name: i18n.String{
+					i18n.EN: "Transfer to the Open Circulation System",
+					i18n.ES: "Transferencia al Sistema de Circulación Abierta",
+				},
+			},
+			{
+				Code: "ADC",
+				Name: i18n.String{
+					i18n.EN: "Collective Deposit Agent",
+					i18n.ES: "Agente de Depósito Colectivo",
+				},
+			},
+		},
+	},
+	{
+		Key: ExtKeyFCEAnnulment,
+		Name: i18n.String{
+			i18n.EN: "Argentina ARCA FCE Annulment",
+			i18n.ES: "Anulación FCE Argentina ARCA",
+		},
+		Desc: i18n.String{
+			i18n.EN: here.Doc(`
+			Indicates whether a MiPyMEs Electronic Debit or Credit Note (FCE) annuls a document that
+			the buyer rejected in ARCA's registry. Use ~S~ only after a rejection, and ~N~ in any other
+			case. Used on ~tax.ext~ of FCE notes (doc types 202/203/207/208/212/213), where ARCA
+			requires it.
+
+			Corresponds to the ~Opcionales~ ID ~22~ in the WSFE web service.
+		`),
+		},
+		Values: []*cbc.Definition{
+			{
+				Code: "S",
+				Name: i18n.String{
+					i18n.EN: "Annulment",
+					i18n.ES: "Es de Anulación",
+				},
+			},
+			{
+				Code: "N",
+				Name: i18n.String{
+					i18n.EN: "Not an annulment",
+					i18n.ES: "No es de Anulación",
 				},
 			},
 		},

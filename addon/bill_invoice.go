@@ -31,7 +31,7 @@ const (
 var invoiceCorrectionDefinitions = tax.CorrectionSet{
 	{
 		Schema:     bill.ShortSchemaInvoice,
-		Extensions: []cbc.Key{ExtKeyDocType},
+		Extensions: []cbc.Key{ExtKeyDocType, ExtKeyFCEAnnulment},
 		Normalizer: new(billCorrectionNormalizer),
 	},
 }
@@ -69,8 +69,8 @@ func (*billCorrectionNormalizer) Normalize(doc any) {
 	}
 	ref := inv.Preceding[0]
 
-	// Remove user-provided doc-type from preceding since it routes to the invoice.
-	ref.Ext = ref.Ext.Delete(ExtKeyDocType)
+	// Remove user-provided doc-type and annulment from preceding since they route to the invoice.
+	ref.Ext = ref.Ext.Delete(ExtKeyDocType).Delete(ExtKeyFCEAnnulment)
 
 	// Copy the invoice's original tax extensions to preceding so that
 	// the original doc-type, concept, etc. are preserved.
@@ -78,13 +78,15 @@ func (*billCorrectionNormalizer) Normalize(doc any) {
 		ref.Ext = inv.Tax.Ext.Merge(ref.Ext)
 	}
 
-	// Route doc-type from correction options to the invoice.
+	// Route doc-type and annulment from correction options to the invoice.
 	if in.Opts != nil {
-		if docType := in.Opts.Ext.Get(ExtKeyDocType); docType != "" {
-			if inv.Tax == nil {
-				inv.Tax = new(bill.Tax)
+		for _, key := range []cbc.Key{ExtKeyDocType, ExtKeyFCEAnnulment} {
+			if code := in.Opts.Ext.Get(key); code != "" {
+				if inv.Tax == nil {
+					inv.Tax = new(bill.Tax)
+				}
+				inv.Tax.Ext = inv.Tax.Ext.Set(key, code)
 			}
-			inv.Tax.Ext = inv.Tax.Ext.Set(ExtKeyDocType, docType)
 		}
 	}
 }
@@ -348,7 +350,7 @@ func billInvoiceRules() *rules.Set {
 		),
 		// Concept-based payment/ordering rules apply to class A, B, and C invoices.
 		rules.When(is.Func("doc type is A, B, or C", invoiceDocTypeIsABC),
-			// Services require ordering and payment
+			// Services require ordering
 			rules.When(is.Func("concept is services", invoiceConceptIsServices),
 				rules.Field("ordering",
 					rules.Assert("15", "ordering is required for services", is.Present),
@@ -356,22 +358,26 @@ func billInvoiceRules() *rules.Set {
 						rules.Assert("16", "ordering period is required for services", is.Present),
 					),
 				),
-				rules.Field("payment",
-					rules.Assert("17", "payment is required for services", is.Present),
-					rules.Field("terms",
-						rules.Assert("18", "payment terms are required for services", is.Present),
-						rules.Field("due_dates",
-							rules.Assert("19", "payment due dates are required for services", is.Present),
+			),
+			// Payment due dates are required for services and not allowed for products, FCE documents have their own rules
+			rules.When(is.Not(is.Func("doc type is FCE", invoiceDocTypeIsFCE)),
+				rules.When(is.Func("concept is services", invoiceConceptIsServices),
+					rules.Field("payment",
+						rules.Assert("17", "payment is required for services", is.Present),
+						rules.Field("terms",
+							rules.Assert("18", "payment terms are required for services", is.Present),
+							rules.Field("due_dates",
+								rules.Assert("19", "payment due dates are required for services", is.Present),
+							),
 						),
 					),
 				),
-			),
-			// Products must not have payment due dates
-			rules.When(is.Func("concept is goods", invoiceConceptIsGoods),
-				rules.Field("payment",
-					rules.Field("terms",
-						rules.Field("due_dates",
-							rules.Assert("20", "payment due dates must not be set for goods", is.Empty),
+				rules.When(is.Func("concept is goods", invoiceConceptIsGoods),
+					rules.Field("payment",
+						rules.Field("terms",
+							rules.Field("due_dates",
+								rules.Assert("20", "payment due dates must not be set for goods", is.Empty),
+							),
 						),
 					),
 				),
@@ -460,6 +466,56 @@ func billInvoiceRules() *rules.Set {
 									tax.ExtensionsRequire(ExtKeyTourismItem),
 								),
 							),
+						),
+					),
+				),
+			),
+		),
+		// FCE invoices require the transfer extension, CBU and due date, and their notes the annulment extension
+		rules.When(is.Func("doc type is FCE", invoiceDocTypeIsFCE),
+			rules.When(is.Not(bill.InvoiceTypeIn(bill.InvoiceTypeCreditNote, bill.InvoiceTypeDebitNote)),
+				rules.Field("payment",
+					rules.Assert("33", "payment is required for FCE invoices", is.Present),
+					rules.Field("instructions",
+						rules.Assert("34", "payment instructions are required for FCE invoices", is.Present),
+						rules.Field("ext",
+							rules.Assert("35",
+								fmt.Sprintf("FCE invoice requires '%s' extension", ExtKeyFCETransfer),
+								tax.ExtensionsRequire(ExtKeyFCETransfer),
+							),
+							rules.Assert("36",
+								fmt.Sprintf("'%s' extension must be a valid code", ExtKeyFCETransfer),
+								tax.ExtensionHasValidCode(ExtKeyFCETransfer),
+							),
+						),
+						rules.Field("credit_transfer",
+							rules.Assert("37", "credit transfer is required for FCE invoices", is.Present),
+							rules.Each(
+								rules.Field("number",
+									rules.Assert("38", "a credit transfer number (CBU) of 22 digits is required for FCE invoices",
+										is.Present, is.Matches(`^\d{22}$`)),
+								),
+							),
+						),
+					),
+					rules.Field("terms",
+						rules.Assert("39", "payment terms are required for FCE invoices", is.Present),
+						rules.Field("due_dates",
+							rules.Assert("40", "payment due dates are required for FCE invoices", is.Present),
+						),
+					),
+				),
+			),
+			rules.When(bill.InvoiceTypeIn(bill.InvoiceTypeCreditNote, bill.InvoiceTypeDebitNote),
+				rules.Field("tax",
+					rules.Field("ext",
+						rules.Assert("41",
+							fmt.Sprintf("FCE credit/debit note requires '%s' extension", ExtKeyFCEAnnulment),
+							tax.ExtensionsRequire(ExtKeyFCEAnnulment),
+						),
+						rules.Assert("42",
+							fmt.Sprintf("'%s' extension must be a valid code", ExtKeyFCEAnnulment),
+							tax.ExtensionHasValidCode(ExtKeyFCEAnnulment),
 						),
 					),
 				),
@@ -621,6 +677,15 @@ func invoiceConceptIsGoods(val any) bool {
 	}
 	concept := inv.Tax.GetExt(ExtKeyConcept)
 	return concept == "1" // Products only
+}
+
+func invoiceDocTypeIsFCE(val any) bool {
+	inv, ok := val.(*bill.Invoice)
+	if !ok || inv == nil {
+		return false
+	}
+	docType := inv.Tax.GetExt(ExtKeyDocType)
+	return docType.In(DocTypesFCE...)
 }
 
 func invoiceDocTypeIsC(val any) bool {

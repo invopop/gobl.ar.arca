@@ -1,0 +1,91 @@
+{
+  "$schema": "https://gobl.org/draft-0/bill/invoice",
+  "$addons": ["ar-arca-v4"],
+  "uuid": "0193f2a1-7c4e-7d2a-9b1f-3e5a6c7d8e91",
+  "type": "credit-note",
+  "currency": "ARS",
+  "issue_date": "2026-12-29",
+  "series": "1",
+  "code": "00000010",
+  "tax": {
+    "ext": {
+      "ar-arca-doc-type": "203",
+      "ar-arca-fce-annulment": "N"
+    }
+  },
+  "preceding": [
+    {
+      "type": "standard",
+      "issue_date": "2026-12-28",
+      "series": "1",
+      "code": "00000124",
+      "ext": {
+        "ar-arca-doc-type": "201"
+      }
+    }
+  ],
+  "supplier": {
+    "name": "Hotel Ejemplo S.R.L.",
+    "tax_id": {
+      "country": "AR",
+      "code": "30712345671"
+    },
+    "addresses": [
+      {
+        "street": "Av. Corrientes 1234",
+        "locality": "Buenos Aires",
+        "region": "Ciudad Autónoma de Buenos Aires",
+        "code": "C1043",
+        "country": "AR"
+      }
+    ]
+  },
+  "customer": {
+    "name": "Gran Empresa S.A.",
+    "tax_id": {
+      "country": "AR",
+      "code": "30987654321"
+    },
+    "addresses": [
+      {
+        "street": "Av. Santa Fe 2500",
+        "locality": "Buenos Aires",
+        "region": "Ciudad Autónoma de Buenos Aires",
+        "code": "C1123",
+        "country": "AR"
+      }
+    ]
+  },
+  "lines": [
+    {
+      "quantity": "5",
+      "item": {
+        "name": "Alojamiento corporativo",
+        "price": "100000.00",
+        "key": "services"
+      },
+      "taxes": [
+        {
+          "cat": "VAT",
+          "rate": "general"
+        }
+      ]
+    }
+  ],
+  "ordering": {
+    "period": {
+      "start": "2026-12-20",
+      "end": "2026-12-27"
+    }
+  },
+  "payment": {
+    "terms": {
+      "due_dates": [
+        {
+          "date": "2027-01-27",
+          "percent": "100%"
+        }
+      ]
+    }
+  }
+}
